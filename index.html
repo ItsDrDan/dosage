@@ -19,6 +19,8 @@ details.howto{margin:10px 0;border:2px solid #9fb6e8;border-bottom-width:5px;bor
 details.howto>summary{list-style:none;cursor:pointer;padding:12px 18px;font-weight:900;font-size:18px;min-height:48px;display:flex;justify-content:space-between;align-items:center}
 details.howto>summary::-webkit-details-marker{display:none}details.howto>summary:after{content:"Tap to open ▾";font-size:13px;color:#fff;background:#3f62b5;padding:5px 12px;border-radius:999px}details.howto[open]>summary:after{content:"Hide ▴";background:none;color:#3f62b5}
 details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
+.howto-row{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.howto-row>details.howto{flex:1;min-width:0;margin:0}.howto-row #tourSlot .ddtour-btn{min-height:55px;margin-top:0}
+@media(max-width:700px){.howto-row{margin:7px 0}.howto-row #tourSlot .ddtour-btn{min-height:51px}}@media(max-width:420px){.howto-row details.howto:not([open])>summary:after{content:"▾"}}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
 .mode{cursor:pointer;text-align:left;border:2px solid var(--ma);border-bottom-width:5px;border-radius:16px;background:linear-gradient(145deg,#ffffffa6,var(--mb));padding:10px 12px;display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;min-height:64px}
 .mode.on{outline:3px solid var(--ma);outline-offset:2px}.mode .ic{grid-row:span 2;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ma);color:#fff;font-size:22px}.mode .ic.art{background:none;border-radius:50%}.mode .ic.art img{width:100%;height:100%;display:block}.mode b{font-size:17px;line-height:1.2}.mode small{font-size:12px;color:#44525c;font-weight:600}
@@ -55,6 +57,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 </head><body>
@@ -66,7 +69,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
  <p class="subtitle">Read the order, cancel the units, draw up the dose, and set the pump.</p>
 </div><div class="logo" aria-hidden="true"><img src="assets/logo.webp" alt="" width="112" height="112" style="width:100%;height:auto;display:block"></div></header>
 <p class="note">Math practice only. Orders and limits are made up, and so are most drug names. In clinical work, always follow the order and facility policy.</p>
-<details class="howto"><summary>📘 How to use this game</summary><ul><li><b>Pick a mode</b> below.</li><li>Solve it, then press <b>Check Answer</b>.</li><li><b>💡 Hint</b> gives the next step.</li><li>Each mode mixes in label reading, estimating, safe charting, and finding mistakes.</li></ul></details>
+<div class="howto-row"><details class="howto"><summary>📘 How to use this game</summary><ul><li><b>Pick a mode</b> below.</li><li>Solve it, then press <b>Check Answer</b>.</li><li><b>💡 Hint</b> gives the next step.</li><li>Each mode mixes in label reading, estimating, safe charting, and finding mistakes.</li></ul></details><div id="tourSlot"></div></div>
 <nav class="modes" id="modes" aria-label="Choose a mode"></nav>
 <div class="main">
 <section class="card" id="practice" aria-labelledby="modeTitle">
@@ -521,5 +524,14 @@ $('hintBtn').onclick=hint;$('showBtn').onclick=()=>{if(!state.done&&!state.quiz)
 document.addEventListener('touchend',e=>{if(e.target.closest&&e.target.closest('button:disabled'))e.preventDefault()},{passive:false});
 if(!matchMedia('(max-width:1000px)').matches)$('journey').open=true;
 buildModes();renderJ();start();
+/* first-time tour (games/brand/tour.v1.js): once per device for a new student; never over a deep link (textbook boxes); 🧭 Tour replays it */
+if(window.ddTour)ddTour.init({id:'dosage',button:'#tourSlot',isNew:()=>!J.xp&&!J.correct&&!Object.keys(J.modes).length&&!Object.keys(J.cases).length&&!Object.keys(J.miss).length,auto:()=>!params.get('mode')&&!params.get('focus')&&!params.get('path'),steps:()=>[
+ ['#modes','All the modes. New here? Start with <b>Factor Builder</b>. Tap any mode to switch.'],
+ ['#qArea','Your problem is here. Read all of it before you start.'],
+ ['#tray','<b>Tap a factor to add it</b> to your setup. Line them up so the units cancel.'],
+ ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives the next step. <b>👀 Show Answer</b> shows it, but it counts as <b>👀 Assisted</b>.'],
+ ['#refPanel','🧠 <b>Reference</b> has the unit facts, like 1 kg = 2.2046 lb. Tap it to open.'],
+ ['#journey','🧭 <b>Dosage Journey</b> shows your XP, level, and badges.'],
+ ['#videoPanel','🎥 <b>Learn with Dr. Dan</b> has a short video for some problem types.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
 </script>
 </body></html>

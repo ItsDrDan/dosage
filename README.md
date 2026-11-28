@@ -9,6 +9,8 @@ Play: https://itsdrdan.github.io/dosage/
 Modes: Factor Builder, Syringe Lab, Weight Dosing, IV Pump, IV Fluids & Dilution, Patient Cases, Skill Check.
 Deep links: `?mode=setup|syringe|weight|iv|percent|cases|quiz`, `?mode=cases&path=dental`, `?mode=percent&focus=solutions|dilution`.
 
+First-time tour (🧭 Tour button replays it). It does not start on its own for returning students or `?mode=` / `?focus=` / `?path=` links.
+
 Still seven mode buttons. Error checks, estimating, label reading and safe charting rotate into the practice modes. Patient Cases has one program menu with 29 cases, including a nursing library for oral, injection, IV, pediatric, critical care, and intake and output math. Fix My Mistakes appears in Skill Check only when a student has misses.
 
 Orders and limits are invented, and so are most drug names. This is math practice, not dosing guidance.
