@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
  <div class="hintbox" id="hintBox"></div><div class="fb" id="fb" role="status" aria-live="polite"></div>
 </section>
 <details class="card side" id="refPanel"><summary>🧠 Reference</summary><div class="body" id="refBody"></div></details>
-<details class="card side" id="journey"><summary>🧭 Dosage Journey <span class="badge" id="jChip" style="margin-left:auto">Level 1</span></summary><div class="body"><div class="xprow"><span id="lvl">Level 1</span><div class="track"><div class="fill" id="xpFill"></div></div><span id="xpTxt">0 / 100 XP</span></div><div class="badges" id="badges"></div></div></details>
+<details class="card side" id="journey"><summary>🌟 Dosage Journey <span class="badge" id="jChip" style="margin-left:auto">Level 1</span></summary><div class="body"><div class="xprow"><span id="lvl">Level 1</span><div class="track"><div class="fill" id="xpFill"></div></div><span id="xpTxt">0 / 100 XP</span></div><div class="badges" id="badges"></div></div></details>
 <details class="card side" id="videoPanel"><summary>🎥 Learn with Dr. Dan</summary><div class="body"><p id="vidCard" style="margin:0 0 8px;font-weight:800"></p><div class="vwrap"><iframe id="player" title="Dr. Dan video" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div></div></details>
 </div></div>
 <script>
@@ -546,11 +546,10 @@ buildModes();renderJ();start();
 /* first-time tour (games/brand/tour.v2.js): once per device for a new student; never over a deep link (textbook boxes); 🧭 Tour replays it */
 if(window.ddTour)ddTour.init({id:'dosage',button:'#tourSlot',isNew:()=>!J.xp&&!J.correct&&!Object.keys(J.modes).length&&!Object.keys(J.cases).length&&!Object.keys(J.miss).length,auto:()=>!params.get('mode')&&!params.get('focus')&&!params.get('path'),steps:()=>[
  ['#modes','All the modes. New here? Start with <b>Factor Builder</b>. Tap any mode to switch.'],
- ['#qArea','Your problem is here. Read all of it before you start.'],
- ['#tray','<b>Tap a factor to add it</b> to your setup. Line them up so the units cancel.'],
+ ['#tray','Read the whole problem first. Then <b>tap a factor to add it</b> to your setup. Line them up so the units cancel.'],
  ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives the next step. <b>👀 Show Answer</b> shows it, but it counts as <b>👀 Assisted</b>.'],
  ['#refPanel','🧠 <b>Reference</b> has the unit facts, like 1 kg = 2.2046 lb. Tap it to open.'],
- ['#journey','🧭 <b>Dosage Journey</b> shows your XP, level, and badges.'],
+ ['#journey','🌟 <b>Dosage Journey</b> shows your XP, level, and badges. Saved on this device.'],
  ['#videoPanel','🎥 <b>Learn with Dr. Dan</b> has a short video for some problem types.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
 </script>
 </body></html>
