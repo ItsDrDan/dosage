@@ -2,14 +2,14 @@
 
 Dosage calculation practice for CHEM 3A, built on textbook Sections 1.4.4, 1.4.5, 11.3 and 11.4.
 
-Current version: 1.4.1
+Current version: 1.4.2
 
 Play: https://itsdrdan.github.io/dosage/
 
 Modes: Factor Builder, Syringe Lab, Weight Dosing, IV Pump, IV Fluids & Dilution, Patient Cases, Skill Check.
 Deep links: `?mode=setup|syringe|weight|iv|percent|cases|quiz`, `?mode=cases&path=dental`, `?mode=percent&focus=solutions|dilution`.
 
-First-time tour (🧭 Tour button replays it). It does not start on its own for returning students or `?mode=` / `?focus=` / `?path=` links.
+First-time tour (🧭 Tour button replays it). It does not start on its own for returning students or `?mode=` / `?focus=` / `?path=` links. Since 1.4.2 it runs on the shared `games/brand/tour.v2.js`.
 
 Still seven mode buttons. Error checks, estimating, label reading and safe charting rotate into the practice modes. Patient Cases has one program menu with 29 cases, including a nursing library for oral, injection, IV, pediatric, critical care, and intake and output math. Fix My Mistakes appears in Skill Check only when a student has misses.
 

@@ -57,7 +57,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script>
-<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 </head><body>
@@ -176,7 +176,7 @@ $('hintBtn').onclick=hint;$('showBtn').onclick=()=>{if(!state.done&&!state.quiz)
 document.addEventListener('touchend',e=>{if(e.target.closest&&e.target.closest('button:disabled'))e.preventDefault()},{passive:false});
 if(!matchMedia('(max-width:1000px)').matches)$('journey').open=true;
 buildModes();renderJ();start();
-/* first-time tour (games/brand/tour.v1.js): once per device for a new student; never over a deep link (textbook boxes); 🧭 Tour replays it */
+/* first-time tour (games/brand/tour.v2.js): once per device for a new student; never over a deep link (textbook boxes); 🧭 Tour replays it */
 if(window.ddTour)ddTour.init({id:'dosage',button:'#tourSlot',isNew:()=>!J.xp&&!J.correct&&!Object.keys(J.modes).length&&!Object.keys(J.cases).length&&!Object.keys(J.miss).length,auto:()=>!params.get('mode')&&!params.get('focus')&&!params.get('path'),steps:()=>[
  ['#modes','All the modes. New here? Start with <b>Factor Builder</b>. Tap any mode to switch.'],
  ['#qArea','Your problem is here. Read all of it before you start.'],
