@@ -3,8 +3,8 @@ const fs=require('fs'),p=require('path'),vm=require('vm');
 const ctx={console,Math,Number,String,Object,Array,JSON,Set};ctx.globalThis=ctx;ctx.window=ctx;vm.createContext(ctx);
 const parse=[p.join(__dirname,'..','..','games','brand','chemparse.v2.js')];vm.runInContext(fs.readFileSync(parse[0],'utf8'),ctx);
 if(!ctx.ChemParse&&ctx.window.ChemParse)ctx.ChemParse=ctx.window.ChemParse;
-vm.runInContext(fs.readFileSync(p.join(__dirname,'engine-src.js'),'utf8')+';globalThis.E={GEN_SETUP,syringeQ,W,IV,P,CASES,QUIZ_PLAN,TOPICS,SLIPS,gradeNum,gradeSet,gradeSetup,solution,valueOf,isTie,LB,quizMsg,CATCH,CATCH_ALL,catchQ,SENSE,labelQ,labelRead,noteQ,NOTE,PATHS,TOPIC_GEN,MODE_GEN,bsaOf,mcgRate,FOCUS};',ctx);
-const {GEN_SETUP,syringeQ,W,IV,P,CASES,QUIZ_PLAN,TOPICS,SLIPS,gradeNum,gradeSet,gradeSetup,solution,isTie,quizMsg,CATCH_ALL,catchQ,SENSE,labelQ,labelRead,noteQ,PATHS,TOPIC_GEN,MODE_GEN,bsaOf,mcgRate,FOCUS}=ctx.E,CP=ctx.ChemParse;
+vm.runInContext(fs.readFileSync(p.join(__dirname,'engine-src.js'),'utf8')+';globalThis.E={GEN_SETUP,syringeQ,W,IV,P,CASES,QUIZ_PLAN,TOPICS,SLIPS,gradeNum,gradeSet,gradeSetup,solution,valueOf,isTie,LB,quizMsg,CATCH,CATCH_ALL,catchQ,SENSE,labelQ,labelRead,noteQ,NOTE,PATHS,TOPIC_GEN,MODE_GEN,bsaOf,mcgRate,FOCUS,chartForm,chartTip,isChartForm};',ctx);
+const {GEN_SETUP,syringeQ,W,IV,P,CASES,QUIZ_PLAN,TOPICS,SLIPS,gradeNum,gradeSet,gradeSetup,solution,isTie,quizMsg,CATCH_ALL,catchQ,SENSE,labelQ,labelRead,noteQ,PATHS,TOPIC_GEN,MODE_GEN,bsaOf,mcgRate,FOCUS,chartForm,chartTip,isChartForm}=ctx.E,CP=ctx.ChemParse;
 const RETRY=/\bhint\b|\btap\b|adjust|remove it|now round|try again|recheck/i;
 function checkQuizWords(q,k){const rs=[];
  if(q.type==='num'){rs.push(gradeNum(q,String(q.answer*7.3)));for(const s of q.slips)rs.push(gradeNum(q,String(s.v)));rs.push(q.whole?gradeNum(q,String(q.answer+.25)):gradeNum(q,q.answer.toPrecision(q.sf+1)))}
@@ -15,7 +15,13 @@ function checkQuizWords(q,k){const rs=[];
 let n=0;const bad={},fail=(k,x)=>{bad[k]=bad[k]||{count:0,x};bad[k].count++},ok=(c,k,x)=>{n++;if(!c)fail(k,x)};
 const REAL=/\b(acetaminophen|ibuprofen|amoxicillin|morphine|insulin|heparin|albuterol|lidocaine|fentanyl)\b/i;
 function common(q,k){ok(q.prompt&&q.why&&q.hints&&q.hints.length,k+':text',q.prompt);ok(TOPICS[q.topic],k+':topic',q.topic);ok(!/undefined|NaN|null/.test(q.prompt+q.why+q.hints.join('')),k+':bad text',q.prompt+q.why);ok(!REAL.test(q.prompt),k+':real drug',q.prompt);for(const s of q.slips||[])ok(SLIPS[s.code],k+':slip code',s.code)}
-function checkQ(q,k){common(q,k);
+/* charting (v1.5): the charting form of every typed answer passes, a wrong value in charting form fails, and the tip never shows a trailing zero or a bare leading point */
+const TRAIL=/\d\.\d*0(?!\d)|\d\.(?!\d)/,BARE=/(^|[^\d])\.\d/;
+function checkChart(q,k){const tip=chartTip(q),c=chartForm(q.show);ok(isChartForm(c),k+':chart form',[q.show,c]);ok(Math.abs(CP.parseValue(c)-CP.parseValue(q.show))<=Math.abs(CP.parseValue(q.show))*1e-12,k+':chart value',[q.show,c]);
+ if(tip){const t=tip.replace(/<[^>]+>/g,'');ok(!TRAIL.test(t)&&!BARE.test(t),k+':chart tip zeros',t);ok(t.includes(c+' '+q.unit),k+':chart tip value',t)}else ok(c===String(q.show),k+':chart tip missing',q.show);
+ if(q.type==='num'){ok(gradeNum(q,c).ok,k+':chart form accepted',[q.show,c]);if(!q.whole){ok(gradeNum(q,q.show).ok,k+':course form accepted',q.show);for(const m of[1.07,.93,10,.1]){const w=chartForm(f3(q.answer*m,q.sf));ok(!gradeNum(q,w).ok,k+':wrong chart value accepted',[q.show,w])}for(const x of q.slips)ok(!gradeNum(q,chartForm(f3(x.v,q.sf))).ok,k+':slip in chart form accepted',[q.show,x]);const sh=String(q.show);if(sh.includes('.')&&/0$/.test(sh)&&sh!==c&&/\.\d*0$/.test(sh)){const mid=sh.slice(0,-1);if(mid!==c&&!mid.endsWith('.'))ok(!gradeNum(q,mid).ok&&gradeNum(q,mid).kind==='sf',k+':half-trimmed still nudged',[sh,mid])}}}}
+const f3=(x,s)=>CP.fmt(x,s).replace(' × 10','E').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+$/,m=>[...m].map(ch=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(ch)<0?'-':'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(ch)).join(''));
+function checkQ(q,k){common(q,k);if(q.show&&q.type!=='mc')checkChart(q,k);
  if(q.type==='num'){ok(Number.isFinite(q.answer)&&q.answer>0,k+':answer',q.answer);if(q.whole){ok(q.answer===Math.round(q.answer),k+':whole',q.answer);ok(gradeNum(q,String(q.answer)).ok,k+':whole passes',q)}else{ok(CP.sfCount(q.show)===q.sf,k+':shown sf',q.show);ok(!q.show.includes('×'),k+':sci answer',q.show);ok(!isTie(q.answer,q.sf),k+':tie',q.answer);ok(gradeNum(q,q.show.replace(' × 10','E')).ok,k+':show passes',q.show)}
   for(const s of q.slips){const r=gradeNum(q,String(s.v));ok(!r.ok,k+':slip accepted',s);ok(r.kind==='slip'&&r.code,k+':slip recognized',s)}}
  if(q.type==='setup'){const sol=solution(q);const r=gradeSetup(q,sol);ok(r.ok,k+':solution',{r,p:q.prompt});if(q.tiles.some(t=>t.upside)){const wrong=sol.map(c=>({...c,flip:!c.flip}));ok(!gradeSetup(q,wrong).ok,k+':all flipped passes',q.prompt)}const off=q.tiles.find(t=>t.off);ok(off&&!gradeSetup(q,[...sol,{id:off.id,flip:false}]).ok,k+':distractor passes',q.prompt);ok(!gradeSetup(q,sol.slice(1)).ok,k+':partial passes',q.prompt)}

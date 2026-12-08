@@ -2,7 +2,7 @@
 
 Dosage calculation practice for CHEM 3A, built on textbook Sections 1.4.4, 1.4.5, 11.3 and 11.4.
 
-Current version: 1.4.3
+Current version: 1.5
 
 Play: https://itsdrdan.github.io/dosage/
 
@@ -12,6 +12,8 @@ Deep links: `?mode=setup|syringe|weight|iv|percent|cases|quiz`, `?mode=cases&pat
 First-time tour (🧭 Tour button replays it). It does not start on its own for returning students or `?mode=` / `?focus=` / `?path=` links. Since 1.4.2 it runs on the shared `games/brand/tour.v2.js`.
 
 Still seven mode buttons. Error checks, estimating, label reading and safe charting rotate into the practice modes. Patient Cases has one program menu with 29 cases, including a nursing library for oral, injection, IV, pediatric, critical care, and intake and output math. Fix My Mistakes appears in Skill Check only when a student has misses.
+
+Typed answers: course sig figs (8.00 mL) and the clinical charting form (8 mL, no trailing zeros, leading zero below 1) both count as right. Since 1.5, a 📝 tip after each answer shows the charted form when it differs from the sig-fig answer.
 
 Orders and limits are invented, and so are most drug names. This is math practice, not dosing guidance.
 

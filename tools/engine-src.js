@@ -33,10 +33,19 @@ function cleanSlips(ans,list){const out=[];for(const s of list){if(!Number.isFin
 function num(o){const q=Object.assign({type:'num'},o);q.slips=cleanSlips(q.answer,o.slips||[]);q.show=q.whole?String(q.answer):f(q.answer,q.sf);return q}
 
 /* ---------- typed-answer and lab grading (pure, tested in check.js) ---------- */
+/* Clinical charting (his call 2026-12-08: accept both + charting tip): no trailing zeros after a decimal point and always a leading zero,
+   so 8.00 mL is charted 8 mL and .5 mL is charted 0.5 mL. Course sig figs (8.00) and the charting form (8) both grade as right. */
+function chartForm(s){let t=String(s).trim();if(t.includes('×'))t=String(Number(CP.parseValue(t).toPrecision(12)));else if(t.includes('.'))t=t.replace(/0+$/,'').replace(/\.$/,'');if(t.startsWith('.'))t='0'+t;
+ return t.replace(/^\d{4,}/,d=>d.replace(/\B(?=(\d{3})+$)/g,','))}   /* 1,000 and up get a comma, as on a medication record */
+const isChartForm=raw=>/^(0|[1-9]\d*|[1-9]\d{0,2}(,\d{3})+)(\.\d*[1-9])?$/.test(String(raw).trim());
+function chartTip(q){if(!q.show)return'';const sh=String(q.show),c=chartForm(sh);if(c===sh)return'';const v=CP.parseValue(c),why=[];
+ if(sh.includes('×'))why.push('written out, no powers of ten');else if(sh.endsWith('.'))why.push('no trailing decimal point');else if(/\.\d*0$/.test(sh))why.push('no trailing zeros');if(v<1)why.push('keep the leading zero');if(c.includes(','))why.push('a comma for 1,000 and up');
+ const u=v!==1&&/^(tablet|capsule|cartridge|dose|day)$/.test(q.unit)?q.unit+'s':q.unit;
+ return`Chart it as: <b>${c} ${u}</b>${why.length?` (${why.join(', ')})`:''}`}
 function gradeNum(q,raw){const v=CP.parseValue(raw);if(!String(raw).trim())return{kind:'empty',msg:'Type your answer first.'};
  if(Number.isNaN(v))return{kind:'nan',msg:CP.notNumberMsg(raw,'12.5')};
  if(q.whole){if(Math.abs(v-q.answer)<1e-9)return{kind:'right',ok:true};if(Math.abs(v-q.exact)<.5&&v!==Math.round(v))return{kind:'round',msg:`Your math is right. Now round to the <b>nearest whole ${q.wholeName||'number'}</b>.`}}
- else if(Math.abs(v-q.answer)<=Math.abs(q.answer)*.006||Math.abs(v-Number(q.answer.toPrecision(q.sf)))<=Math.abs(q.answer)*1e-9){if(CP.sfCount(raw)!==q.sf)return{kind:'sf',msg:CP.sfCloseMsg(raw,q.sf,q.show)};return{kind:'right',ok:true}}
+ else if(Math.abs(v-q.answer)<=Math.abs(q.answer)*.006||Math.abs(v-Number(q.answer.toPrecision(q.sf)))<=Math.abs(q.answer)*1e-9){if(CP.sfCount(raw)!==q.sf&&!(isChartForm(raw)&&Math.abs(v-Number(q.show))<=Math.abs(v)*1e-9))return{kind:'sf',msg:CP.sfCloseMsg(raw,q.sf,q.show)};return{kind:'right',ok:true}}
  for(const s of q.slips||[])if(Math.abs(v-s.v)<=Math.abs(s.v)*.012)return{kind:'slip',code:s.code,msg:SLIPS[s.code][1]};
  return{kind:'wrong',msg:'Not quite. Tap <b>Hint</b> for the next step, and check that every unit cancels.'}}
 function gradeSet(q,v){if(Math.abs(v-q.answer)<q.step/2)return{kind:'right',ok:true};
