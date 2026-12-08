@@ -139,7 +139,7 @@ function gradeSet(q,v){if(Math.abs(v-q.answer)<q.step/2)return{kind:'right',ok:t
 /* Skill Check allows one try, so a miss is explained as a review, never as a next step. */
 function quizMsg(q,r){const see='Compare your work with the solution below.';
  if(r.kind==='round')return`Your math was right, but this answer needed rounding to the nearest whole ${q.wholeName||'number'}. ${see}`;
- if(r.kind==='sf')return`Your value was right, but this answer needed <b>${q.sf}</b> significant figures. ${see}`;
+ if(r.kind==='sf'){const sh=String(q.show||''),c=sh?chartForm(sh):'';return`Your value was right, but this answer needed <b>${q.sf}</b> significant figures${c&&c!==sh?` (${sh}) or the charting form (${c})`:''}. ${see}`}
  if(q.type==='setup'){if(r.code==='extra')return`One factor did not belong in this setup. ${see}`;if(r.code==='flip')return`A factor was upside down, so its unit did not cancel. ${see}`;if(r.kind==='open')return`Not all of the units canceled to give the unit asked for. ${see}`;return`The units worked, but the value did not. ${see}`}
  if(r.kind==='slip')return r.msg;
  if(r.kind==='wrong'&&(q.type==='syringe'||q.type==='pump'))return r.msg.replace('Recheck your setup, then adjust.',see);
