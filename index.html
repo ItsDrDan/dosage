@@ -63,6 +63,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 <script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- shared OpenStax-style equations (display only) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script><!-- shared "How we solve it in class" cards (never edited; a change is a new version) -->
 </head><body>
 <div class="toast" id="toast" role="status"></div>
 <div class="app">
@@ -552,8 +553,14 @@ function qver(stem,choices){let h=2166136261>>>0;const t=String(stem)+'|'+choice
 function itemOf(q,clean,revealed){try{const item=q.item||'dose-'+q.topic;
  if(q.fixed&&q.type==='mc'){const i=q.fixed.indexOf(state.pick1);return{item,pick:i>=0?i:'',key:0,ver:qver(q.prompt,q.fixed)}}
  return{item,pick:clean?0:state.kind1==='sf'||state.kind1==='round'?2:revealed&&!state.tries?3:1,key:0,ver:'out1'}}catch(e){return{}}}
+/* "How we solve it in class" card (shared games/brand/methods.v1.js), picked from the question's topic. Shown only in the worked answer
+   (right answer, Show answer, or a Skill Check miss). None for estimating, charting, the rate-and-time sim, or the beyond-CHEM 3A formulas
+   (BSA, 4-2-1 maintenance fluids, intake and output), since class teaches no method for them. */
+const METHOD_OF={setup:'dose.chain',catch:'dose.chain',syringe:'dose.chain',label:'dose.chain',pump:'dose.chain',gtt:'dose.chain',time:'dose.chain',units:'dose.chain',mcg:'dose.chain',recon:'dose.chain',po:'dose.chain',inject:'dose.chain',ivpb:'dose.chain',meq:'dose.chain',heparin:'dose.chain',ratio:'dose.chain',tube:'dose.chain',
+ kg:'dose.weight',dose:'dose.weight',vol:'dose.weight',divided:'dose.weight',range:'dose.weight',bottle:'dose.supply',grams:'dose.percent',volume:'dose.percent',dilute:'dose.dilution',water:'dose.dilution',stock:'dose.dilution'};
+const methodCard=q=>q&&METHOD_OF[q.topic]&&window.ddMethod?ddMethod.html(METHOD_OF[q.topic]):'';
 function finish(revealed,quizMiss,msg){const q=state.q;state.done=true;if(revealed||quizMiss)solutionShow();if(q.type==='setup')renderChain();$('qArea').querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(q.options[i].ok)b.classList.add('right')});['sl','minus','plus','numIn'].forEach(id=>{if($(id))$(id).disabled=true});
- const clean=!revealed&&!quizMiss&&state.tries===0,ct=chartTip(q),why=(q.show?`<div><b>${q.show} ${q.unit}</b></div>`:'')+(ct?`<div class="tip chart">📝 ${ct}</div>`:'')+mD(q.why)+reasons(q);if(window.ddTrack)ddTrack({game:'dosage',course:params.get('course')==='3B'?'3B':'3A',mode:state.quiz?'Skill Check':state.kase?.fix?'Fix My Mistakes':state.kase?'Patient Cases':MODES.find(m=>m.id===state.mode).title,topic:'dose-'+q.topic,correct:clean?1:0,tries:state.tries+1,slip:state.slip?'dose-'+state.slip:'',...itemOf(q,clean,revealed)});
+ const clean=!revealed&&!quizMiss&&state.tries===0,ct=chartTip(q),why=(q.show?`<div><b>${q.show} ${q.unit}</b></div>`:'')+(ct?`<div class="tip chart">📝 ${ct}</div>`:'')+mD(q.why)+reasons(q)+methodCard(q);if(window.ddTrack)ddTrack({game:'dosage',course:params.get('course')==='3B'?'3B':'3A',mode:state.quiz?'Skill Check':state.kase?.fix?'Fix My Mistakes':state.kase?'Patient Cases':MODES.find(m=>m.id===state.mode).title,topic:'dose-'+q.topic,correct:clean?1:0,tries:state.tries+1,slip:state.slip?'dose-'+state.slip:'',...itemOf(q,clean,revealed)});
  if(clean){if(J.miss[q.topic]){J.miss[q.topic]--;if(!J.miss[q.topic])delete J.miss[q.topic]}}else J.miss[q.topic]=Math.min(3,(J.miss[q.topic]||0)+1);
  if(state.quiz){if(clean)state.quiz.right++;else state.quiz.miss[q.topic]=(state.quiz.miss[q.topic]||0)+1;state.quiz.i++}
  if(revealed){state.assist++;state.streak=0;J.xp+=2;fb('good','👀 '+why+'<div class="tip">Assisted: no point this time.</div>')}else if(quizMiss){state.streak=0;fb('bad','Not this time. '+mT(msg)+'<hr style="border:0;border-top:1px solid #e3c9c6">'+why)}else{state.correct++;if(clean){state.streak++;J.correct++;J.xp+=10+Math.min(state.streak,5)*2;J.best=Math.max(J.best,state.streak);if(MODE_GEN[state.mode])J.modes[state.mode]=(J.modes[state.mode]||0)+1}else J.xp+=5;fb('good','✅ Correct! '+why)}
@@ -580,7 +587,7 @@ buildModes();renderJ();start();
 if(window.ddTour)ddTour.init({id:'dosage',button:'#tourSlot',isNew:()=>!J.xp&&!J.correct&&!Object.keys(J.modes).length&&!Object.keys(J.cases).length&&!Object.keys(J.miss).length,auto:()=>!params.get('mode')&&!params.get('focus')&&!params.get('path'),steps:()=>[
  ['#modes','The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New here? Start with <b>Factor Builder</b>. Tap any mode to switch.'],
  ['#tray','Read the whole problem first. Then <b>tap a factor to add it</b> to your setup. Line them up so the units cancel.'],
- ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives the next step. <b>👀 Show answer</b> shows it, but it counts as <b>👀 Assisted</b>. After you check, <b>Next Question →</b> shows up right under the explanation.'],
+ ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives the next step. <b>👀 Show answer</b> shows it, but it counts as <b>👀 Assisted</b>. Under the answer, <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class. After you check, <b>Next Question →</b> shows up right under the explanation.'],
  ['#skipBtn','Want a different question? Tap <b>Skip ↻</b>. It costs nothing.'],
  ['#refPanel','🧠 <b>Reference</b> has the unit facts, like 1 kg = 2.205 lb. Tap it to open.'],
  ['#journey','🌟 <b>Dosage Journey</b> shows your XP, level, and badges. Saved on this device.'],
