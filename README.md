@@ -2,7 +2,7 @@
 
 Dosage calculation practice for CHEM 3A, built on textbook Sections 1.4.4, 1.4.5, 11.3 and 11.4.
 
-Current version: 1.8
+Current version: 1.9
 
 Play: https://itsdrdan.github.io/dosage/
 
@@ -16,6 +16,8 @@ Still seven mode buttons. Error checks, estimating, label reading and safe chart
 Typed answers: course sig figs (8.00 mL) and the clinical charting form (8 mL, no trailing zeros, leading zero below 1) both count as right. Since 1.5, a 📝 tip after each answer shows the charted form when it differs from the sig-fig answer.
 
 Since 1.6, worked answers use OpenStax-style equations (shared `games/brand/mathfmt.v1.js`, display only): each equation sits on its own centered line, divisions are stacked fractions, and the dilution variables (*V*₁, *C*₂) are italic. Answers, grading and wording are unchanged.
+
+Since 1.9 (class-method batch 2), every hint and worked answer is one dimensional-analysis chain, the way Dr. Dan teaches it: start with the term that stands alone, write each "per" as a fraction so the units cancel, and end in the unit asked for. A nursing shortcut ("pump rate = volume ÷ time") appears only as a small "Nurses also write it as" note under the chain. `tools/check.js` multiplies out every worked chain a student sees and checks it against the line's result and the graded answer, and fails if a hint or worked answer uses a ÷ shortcut outside the true formulas (dilution, BSA, percent change, burn formula).
 
 Orders and limits are invented, and so are most drug names. This is math practice, not dosing guidance.
 
