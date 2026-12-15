@@ -2,7 +2,9 @@
 
 Dosage calculation practice for CHEM 3A, built on textbook Sections 1.4.4, 1.4.5, 11.3 and 11.4.
 
-Current version: 1.10
+Current version: 1.11
+
+- v1.11 (2026-12-15): Desktop layout (1100 px and wider). The Learn / Practice / Test yourself groups sit side by side in one row, so the whole question and Check show on the first screen (the card starts at about 460 px instead of 724). The change is in `tools/page-src.html` (rebuilt with `node tools/build.js`). Phones and tablets are unchanged.
 
 Play: https://itsdrdan.github.io/dosage/
 
