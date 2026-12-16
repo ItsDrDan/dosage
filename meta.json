@@ -1,10 +1,31 @@
 {
-  "title": "Dose Right! — ItsDrDan",
+  "title": "Convert It! — ItsDrDan",
   "author": "Dr. Dan (ItsDrDan)",
-  "course": "CHEM 3A",
-  "description": "Dosage calculation practice for CHEM 3A: build conversion-factor setups, draw up doses on syringes, work weight-based orders and safe ranges, set IV pumps and drip rates, use percent solutions and dilutions, and follow patient cases. Orders and limits are made up for math practice, and so are most drug names.",
-  "tags": ["chemistry", "CHEM 3A", "dosage calculations", "dimensional analysis", "unit conversions", "syringe", "IV pump", "drip rate", "percent solutions", "dilution", "allied health", "nursing"],
-  "version": "1.11",
+  "course": "CHEM 3A, CHEM 1A",
+  "description": "Unit conversion and dosage practice for CHEM 3A and CHEM 1A. Unit Conversions: a 6-stop Conversion Trail (metric, US ↔ metric, multistep, squared and cubed, density as a factor, rates), Build the Setup (tap factors so units cancel), Solve It (typed answers with sig figs) and a 10-question Conversion Check. Dosage Math: syringes, weight-based orders, IV pumps, percent solutions and patient cases. Orders and limits are made up for math practice, and so are most drug names.",
+  "tags": [
+    "chemistry",
+    "CHEM 3A",
+    "CHEM 1A",
+    "unit conversions",
+    "conversion factors",
+    "dimensional analysis",
+    "metric",
+    "US units",
+    "squared and cubed units",
+    "density",
+    "rates",
+    "significant figures",
+    "dosage calculations",
+    "syringe",
+    "IV pump",
+    "drip rate",
+    "percent solutions",
+    "dilution",
+    "allied health",
+    "nursing"
+  ],
+  "version": "2.0",
   "status": "working",
   "provides": [
     {
@@ -16,6 +37,16 @@
       "what": "Conversion-factor tile builder",
       "where": "index.html",
       "use": "Copy the code from index.html (search for \"Factor Builder\")"
+    },
+    {
+      "what": "Unit-conversion question generator (metric, US, multistep, squared/cubed, density, rates) with exact vs measured factors and sig figs",
+      "where": "tools/engine-src.js",
+      "use": "Copy the \"Unit conversions (v2.0\" section of tools/engine-src.js: CEQ table, fac(), convNum()/convSet(), STOPS; tools/check.js shows how every chain is verified"
+    },
+    {
+      "what": "Off-by-a-power-of-ten and wrong-direction feedback for typed numeric answers",
+      "where": "tools/engine-src.js",
+      "use": "Search gradeNum for 'pow10' and 'dir' slips"
     }
   ]
 }

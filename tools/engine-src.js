@@ -47,15 +47,17 @@ function num(o){const q=Object.assign({type:'num'},o);q.slips=cleanSlips(q.answe
 function chartForm(s){let t=String(s).trim();if(t.includes('×'))t=String(Number(CP.parseValue(t).toPrecision(12)));else if(t.includes('.'))t=t.replace(/0+$/,'').replace(/\.$/,'');if(t.startsWith('.'))t='0'+t;
  return t.replace(/^\d{4,}/,d=>d.replace(/\B(?=(\d{3})+$)/g,','))}   /* 1,000 and up get a comma, as on a medication record */
 const isChartForm=raw=>/^(0|[1-9]\d*|[1-9]\d{0,2}(,\d{3})+)(\.\d*[1-9])?$/.test(String(raw).trim());
-function chartTip(q){if(!q.show)return'';const sh=String(q.show),c=chartForm(sh);if(c===sh)return'';const v=CP.parseValue(c),why=[];
+function chartTip(q){if(!q.show||q.chem)return'';const sh=String(q.show),c=chartForm(sh);if(c===sh)return'';const v=CP.parseValue(c),why=[];
  if(sh.includes('×'))why.push('written out, no powers of ten');else if(sh.endsWith('.'))why.push('no trailing decimal point');else if(/\.\d*0$/.test(sh))why.push('no trailing zeros');if(v<1)why.push('keep the leading zero');if(c.includes(','))why.push('a comma for 1,000 and up');
  const u=v!==1&&/^(tablet|capsule|cartridge|dose|day)$/.test(q.unit)?q.unit+'s':q.unit;
  return`Chart it as: <b>${c} ${u}</b>${why.length?` (${why.join(', ')})`:''}. On Dr. Dan's skill checks and exams, write the sig-fig answer shown above.`}
 function gradeNum(q,raw){const v=CP.parseValue(raw);if(!String(raw).trim())return{kind:'empty',msg:'Type your answer first.'};
  if(Number.isNaN(v))return{kind:'nan',msg:CP.notNumberMsg(raw,'12.5')};
  if(q.whole){if(Math.abs(v-q.answer)<1e-9)return{kind:'right',ok:true};if(Math.abs(v-q.exact)<.5&&v!==Math.round(v))return{kind:'round',msg:`Your math is right. Now round to the <b>nearest whole ${q.wholeName||'number'}</b>.`}}
- else if(Math.abs(v-q.answer)<=Math.abs(q.answer)*.006||Math.abs(v-Number(q.answer.toPrecision(q.sf)))<=Math.abs(q.answer)*1e-9){if(CP.sfCount(raw)!==q.sf&&!(isChartForm(raw)&&Math.abs(v-Number(q.show))<=Math.abs(v)*1e-9))return{kind:'sf',msg:CP.sfCloseMsg(raw,q.sf,q.show)};return{kind:'right',ok:true}}
+ else if(Math.abs(v-q.answer)<=Math.abs(q.answer)*.006||Math.abs(v-Number(q.answer.toPrecision(q.sf)))<=Math.abs(q.answer)*1e-9){if(CP.sfCount(raw)!==q.sf&&!(!q.chem&&isChartForm(raw)&&Math.abs(v-Number(q.show))<=Math.abs(v)*1e-9))return{kind:'sf',msg:CP.sfCloseMsg(raw,q.sf,q.show)};return{kind:'right',ok:true}}
  for(const s of q.slips||[])if(Math.abs(v-s.v)<=Math.abs(s.v)*.012)return{kind:'slip',code:s.code,msg:SLIPS[s.code][1]};
+ if(q.chem&&v>0){const k=Math.round(Math.log10(v/q.answer));const sh=CP.parseValue(q.show);if(k&&(Math.abs(v/10**k-q.answer)<=Math.abs(q.answer)*.006||Math.abs(v/10**k/sh-1)<1e-9))return{kind:'slip',code:'pow10',msg:`Your digits match, but the answer is off by a factor of ${(10**Math.abs(k)).toLocaleString('en-US')} (${k<0?'too small':'too big'}). Check that each factor is the right way up and has the right number with each unit.`};
+  if(q.gv&&Math.abs(q.answer/q.gv-1)>.05&&(v>q.gv)!==(q.answer>q.gv))return{kind:'slip',code:'dir',msg:`Estimate first: going from ${q.gvt} ${q.gvu} to ${q.unit}, the number should get <b>${q.answer>q.gv?'bigger':'smaller'}</b>, but yours got ${v>q.gv?'bigger':'smaller'}. Check which way up each factor is.`}}
  return{kind:'wrong',msg:'Not quite. Tap <b>Hint</b> for the next step, and check that every unit cancels.'}}
 function gradeSet(q,v){if(Math.abs(v-q.answer)<q.step/2)return{kind:'right',ok:true};
  for(const s of q.slips||[])if(Math.abs(v-s.v)<q.step/2)return{kind:'slip',code:s.code,msg:SLIPS[s.code][1]};
@@ -63,7 +65,7 @@ function gradeSet(q,v){if(Math.abs(v-q.answer)<q.step/2)return{kind:'right',ok:t
 /* Skill Check allows one try, so a miss is explained as a review, never as a next step. */
 function quizMsg(q,r){const see='Compare your work with the solution below.';
  if(r.kind==='round')return`Your math was right, but this answer needed rounding to the nearest whole ${q.wholeName||'number'}. ${see}`;
- if(r.kind==='sf'){const sh=String(q.show||''),c=sh?chartForm(sh):'';return`Your value was right, but this answer needed <b>${q.sf}</b> significant figures${c&&c!==sh?` (${sh}) or the charting form (${c})`:''}. ${see}`}
+ if(r.kind==='sf'){const sh=String(q.show||''),c=sh&&!q.chem?chartForm(sh):'';return`Your value was right, but this answer needed <b>${q.sf}</b> significant figures${c&&c!==sh?` (${sh}) or the charting form (${c})`:''}. ${see}`}
  if(q.type==='setup'){if(r.code==='extra')return`One factor did not belong in this setup. ${see}`;if(r.code==='flip')return`A factor was upside down, so its unit did not cancel. ${see}`;if(r.kind==='open')return`Not all of the units canceled to give the unit asked for. ${see}`;return`The units worked, but the value did not. ${see}`}
  if(r.kind==='slip')return r.msg;
  if(r.kind==='wrong'&&(q.type==='syringe'||q.type==='pump'))return r.msg.replace('Recheck your setup, then adjust.',see);
@@ -386,3 +388,135 @@ const MODE_GEN={
  percent:()=>mix([[()=>P[pick(Object.keys(P))](),8],[()=>catchQ(['pct','dil']),2]])};
 const TOPIC_GEN={setup:()=>pick(GEN_SETUP)(),syringe:()=>syringeQ(),kg:W.kg,dose:W.dose,vol:W.vol,divided:W.divided,bottle:W.bottle,range:W.range,pump:IV.pump,gtt:IV.gtt,time:IV.time,watch:IV.watch,grams:P.grams,volume:P.volume,dilute:P.dilute,water:P.water,stock:P.stock,catch:()=>catchQ(),sense:senseAny,label:()=>Math.random()<.6?labelQ():labelRead(),note:noteQ,units:caseStep('units',2),mcg:caseStep('titrate',2),bsa:caseStep('bsa',0),recon:caseStep('recon',1),po:caseStep('lamar',0),inject:caseStep('ines',0),ivpb:caseStep('piggy',0),meq:caseStep('nadia',1),heparin:caseStep('renee',2),ratio:caseStep('ratio',1),maint:caseStep('maint',3),io:caseStep('ruth',0),tube:caseStep('tube',0)};
 const QUIZ_PLAN=[()=>pick(GEN_SETUP)(),labelQ,W.dose,W.range,IV.pump,IV.gtt,P.grams,P.dilute,()=>catchQ(),senseAny];
+
+/* ================= Unit conversions (v2.0, 2026-12-16) =================
+   CHEM 3A Ch 1 (textbook 1.4.1 one step, 1.4.2 multistep, 1.4.3 squared and cubed, 1.9.1 density) and CHEM 1A Ch 1.
+   Added after the Fall 2026 surveys: students asked to bring back the "drag the units" conversion practice and for problems that start easy and build up.
+   Same class method as the dosage modes: start with the term that stands alone, put the unit to cancel on the bottom, end in the unit asked for.
+   Exact factors (metric prefixes, 12 in = 1 ft, 1 in = 2.54 cm, 60 min = 1 h, 1 mL = 1 cm³) never limit sig figs.
+   Measured factors (453.59 g = 1 lb, 0.946 L = 1 qt, 2.205 lb = 1 kg, densities) do. Chemistry answers are graded on sig figs only (q.chem: no charting form). */
+const EX=Infinity;
+/* [a unit, a number, b unit, b number as written, sig figs (EX = exact)]: 1 a = (b number) b */
+const CEQ=[['g','mg','1000',EX],['kg','g','1000',EX],['L','mL','1000',EX],['m','cm','100',EX],['km','m','1000',EX],['m','mm','1000',EX],['cm','mm','10',EX],['mL','µL','1000',EX],['mg','mcg','1000',EX],['dL','mL','100',EX],['s','ms','1000',EX],
+ ['in','cm','2.54',EX],['ft','in','12',EX],['mi','ft','5280',EX],['lb','oz','16',EX],['gal','qt','4',EX],['ft','cm','30.48',EX],
+ ['lb','g','453.59',5],['kg','lb','2.205',4],['qt','L','0.946',3],['gal','L','3.785',4],['mi','km','1.6093',5],['m','in','39.37',4],
+ ['day','h','24',EX],['h','min','60',EX],['min','s','60',EX],['mL','cm³','1',EX],['L','cm³','1000',EX],['L','dm³','1',EX]];
+const METRIC_EQ=CEQ.slice(0,11);
+const cnum=s=>CP.parseValue(s);
+/* a factor that turns unit x into unit y: {n:[value,label,unit], d:[...], sf} */
+function fac(x,y,tag){const e=CEQ.find(e=>e[0]===x&&e[1]===y||e[0]===y&&e[1]===x);if(!e)throw new Error('no equality '+x+' '+y);const big=[1,'1',e[0]],small=[cnum(e[2]),e[2],e[1]];
+ const t=u=>tag?u+' '+tag:u,[n,d]=e[0]===y?[big,small]:[small,big];return{n:[n[0],n[1],t(n[2])],d:[d[0],d[1],t(d[2])],sf:e[3]}}
+const fv=x=>x.n[0]/x.d[0],flab=p=>`${p[1]} ${p[2]}`,ffr=x=>fr(flab(x.n),flab(x.d)),ftxt=x=>`${flab(x.n)} / ${flab(x.d)}`;
+/* a given with s sig figs, picked so the answer lands between 0.01 and 99,999 and nothing needs scientific notation */
+/* a whole number whose trailing zeros are not significant (26600 at 3 sf) reads wrong: redraw it */
+const ambigZ=t=>/^[0-9,]*[1-9][0-9,]*0$/.test(String(t));
+function givenFor(mult,s,range){const target=10**rnd(-1,4)*(1+Math.random()*8.9);const v=Number((range?range[0]+Math.random()*(range[1]-range[0]):target/mult).toPrecision(s));if(range&&(v<range[0]||v>range[1]))return null;if(!(v>=.001&&v<1e5))return null;const t=f(v,s);if(t.includes('×')||ambigZ(t))return null;return{v,t}}
+const sfOf=(s,F)=>Math.min(s,...F.map(x=>x.sf));
+const pathTxt=(units)=>units.map(u=>`<b>${u}</b>`).join(' → ');
+/* one chain line, ending in the unrounded value → the rounded answer */
+/* the calculator value (up to 6 digits, no padded zeros) → the answer rounded to sig figs, as in textbook 1.4.1 (5.906 in → 5.9 in) */
+const rawNum=x=>{const r=Number(x.toPrecision(6));return Math.abs(r)>=1e5||Math.abs(r)<1e-4?f(x,6):String(r)};
+function chainWhy(startTxt,F,ans,sf,unit,start2){const parts=[start2?fr(startTxt,start2):startTxt,...F.map(ffr)],raw=rawNum(ans),fin=f(ans,sf);return res(line(...parts),CP.parseValue(raw)===CP.parseValue(fin)?`${fin} ${unit}`:`${raw} ${unit} → ${fin} ${unit}`)}
+const CVID={cmet:'cmet',cus:'cus',cmulti:'cmulti',cpow:'cpow',cdens:'cdens',crate:'crate',cwhich:'cmet',cexact:'cus'};
+/* spec → typed question */
+function convNum(sp){if(!sp)return null;const F=sp.F,mult=F.reduce((m,x)=>m*fv(x),1),g=sp.given||givenFor(mult,sp.s,sp.range);if(!g)return null;const sf=sfOf(sp.s,F),ans=g.v*mult,unit=sp.wantLabel;if(ambigZ(f(ans,sf)))return null;
+ const startTxt=`${g.t} ${sp.su}`;const sl=[];F.forEach((x,i)=>{if(fv(x)!==1)sl.push(slip(ans/fv(x)/fv(x),'flip'))});(sp.slips||[]).forEach(s=>sl.push(slip(g.v*s.mult,s.code)));
+ const q=num({topic:sp.topic,chem:true,gv:g.v,gvt:g.t,gvu:sp.su+(sp.sd?'/'+sp.sd:''),item:'conv-'+sp.topic,video:CVID[sp.topic],prompt:sp.prompt(`<b>${g.t} ${sp.su}${sp.sd?'/'+sp.sd:''}</b>`),unit,answer:ans,sf,slips:sl,
+  hints:[`Start with the term that stands alone: <b>${g.t} ${sp.su}${sp.sd?'/'+sp.sd:''}</b>.`,`Path: ${pathTxt(sp.path)}. ${sp.hint||''}`,`Put the unit you want to cancel on the <b>bottom</b> of each factor. Exact factors never limit sig figs${F.some(x=>x.sf!==EX)?`; the measured factor ${F.filter(x=>x.sf!==EX).map(x=>`<b>${ftxt(x)}</b> has ${x.sf}`).join(', ')}`:''}. Round to <b>${sf}</b> sig figs.`],
+  why:chainWhy(sp.sd?`${g.t} ${sp.su}`:startTxt,F,ans,sf,unit,sp.sd?`1 ${sp.sd}`:null)+(sp.why?`<div>${sp.why}</div>`:'')+sfNote(g.t,sp.s,F,sf)});return q}
+function sfNote(t,s,F,sf){const m=F.filter(x=>x.sf!==EX);return`<div class="tip">Sig figs: ${t} has ${s}${m.length?`, ${m.map(x=>`${x.n[0]===1?x.d[1]:x.n[1]} has ${x.sf}`).join(', ')}`:''}; ${m.length?'':'every factor is exact, '}so the answer has <b>${sf}</b>.</div>`}
+/* spec → Factor Builder (tap the tiles) */
+function convSet(sp){if(!sp)return null;const F=sp.F,mult=F.reduce((m,x)=>m*fv(x),1),g=sp.given||givenFor(mult,sp.s,sp.range);if(!g)return null;const sf=sfOf(sp.s,F),off=sp.off||pickOff(F,sp);if(ambigZ(f(g.v*mult,sf)))return null;
+ const T=F.map((x,i)=>tile('t'+i,x.n[0],x.n[1],x.n[2],x.d[0],x.d[1],x.d[2]));T.push(tile('x',off.n[0],off.n[1],off.n[2],off.d[0],off.d[1],off.d[2],{off:true}));
+ const q=setupQ({prompt:sp.prompt(`<b>${g.t} ${sp.su}${sp.sd?'/'+sp.sd:''}</b>`)+' Build the setup.',start:sp.sd?{v:g.v,label:`${g.t} ${sp.su}/${sp.sd}`,nu:sp.su,du:sp.sd}:{v:g.v,label:`${g.t} ${sp.su}`,nu:sp.su},want:sp.want,wantLabel:sp.wantLabel,tiles:T,sf,
+  hint:`Path: ${pathTxt(sp.path)}. ${sp.hint||''}`,why:chainWhy(sp.sd?`${g.t} ${sp.su}`:`${g.t} ${sp.su}`,F,g.v*mult,sf,sp.wantLabel,sp.sd?`1 ${sp.sd}`:null)});
+ return Object.assign(q,{topic:sp.topic,chem:true,item:'conv-'+sp.topic,video:CVID[sp.topic]})}
+/* a tile that belongs to none of the units on the path */
+function pickOff(F,sp){const used=new Set([sp.su,sp.sd,sp.want.nu,sp.want.du,...F.flatMap(x=>[x.n[2],x.d[2]])].filter(Boolean).map(u=>u.split(' ')[0]));
+ const opts=CEQ.filter(e=>!used.has(e[0])&&!used.has(e[1])&&e[1]!=='cm³'&&e[1]!=='dm³');const e=pick(opts);return fac(e[0],e[1])}
+const randDir=(e)=>Math.random()<.5?[e[0],e[1]]:[e[1],e[0]];
+const sRand=()=>pick([2,3,3,3,4]);
+
+/* ---- stop 1: one step, metric ---- */
+const CTX_M={g:['A sample of salt has a mass of',.5,50],mg:['A vitamin tablet has',50,1000],kg:['A bag of flour has a mass of',.5,25],L:['A water bottle holds',.5,3],mL:['A test tube holds',2,30],m:['A lab bench is',1.5,4],cm:['A pencil is',8,20],km:['A fun run is',3,42],mm:['A raindrop is',.5,6],µL:['A drop of blood from a finger stick is',5,80],mcg:['A vitamin B12 tablet has',5,1000],s:['A reaction takes',2,300],ms:['A camera flash lasts',.5,20]};
+const ctxLine=(u,v,want)=>CTX_M[u]?`${CTX_M[u][0]} ${v}. How many <b>${want}</b> is that?`:`Convert ${v} to <b>${want}</b>.`;
+function specMet(){const e=pick(METRIC_EQ),[x,y]=randDir(e);return{topic:'cmet',s:sRand(),su:x,range:CTX_M[x]?CTX_M[x].slice(1):null,F:[fac(x,y)],want:{nu:y},wantLabel:y,path:[x,y],prompt:v=>ctxLine(x,v,y),hint:`1 ${e[0]} = ${e[2]} ${e[1]} is an exact definition.`}}
+/* ---- stop 2: US ↔ metric (yellow sheet) ---- */
+const US_PAIRS=[['in','cm'],['lb','g'],['kg','lb'],['qt','L'],['gal','L'],['mi','km'],['m','in'],['ft','cm']];
+const CTX_US={in:['A newborn is',17,22],cm:['A phone is',12,17],lb:['A bag of rice weighs',1,25],g:['A box of cereal has a mass of',200,700],kg:['A suitcase has a mass of',10,30],qt:['A carton holds',.5,2],L:['A soda bottle holds',.5,3],gal:['A fish tank holds',5,75],mi:['A hiking trail is',1,15],km:['A race is',3,42],m:['A swimming pool lane is',25,50],ft:['A ladder is',4,24]};
+function specUS(){const p=pick(US_PAIRS),[x,y]=Math.random()<.5?p:[p[1],p[0]];const F=[fac(x,y)];return{topic:'cus',s:sRand(),su:x,range:CTX_US[x].slice(1),F,want:{nu:y},wantLabel:y,path:[x,y],prompt:v=>`${CTX_US[x][0]} ${v}. How many <b>${y}</b> is that?`,hint:`Use the yellow sheet: <b>${ftxt(F[0])}</b>.`}}
+/* ---- stop 3: two or more steps ---- */
+/* each path: the units in order, then a sensible range for the given */
+const MULTI=[[['mg','g','kg'],50,9000],[['kg','g','mg'],.002,.5],[['µL','mL','L'],5,900],[['mcg','mg','g'],50,5000],[['ft','in','cm'],1,20],[['cm','in','ft'],10,300],[['mi','km','m'],.2,5],[['lb','g','mg'],.01,2],[['in','cm','m'],2,90],[['qt','L','mL'],.25,4],[['mm','cm','in'],5,300],[['gal','qt','L'],1,20],[['day','h','min'],1,14],[['h','min','s'],.25,5],[['kg','lb','oz'],.1,5],[['mi','ft','in'],.1,3]];
+function specMulti(){const M=pick(MULTI),p=M[0],F=p.slice(1).map((u,i)=>fac(p[i],u));return{topic:'cmulti',s:sRand(),su:p[0],range:[M[1],M[2]],F,want:{nu:p[p.length-1]},wantLabel:p[p.length-1],path:p,prompt:v=>`Convert ${v} to <b>${p[p.length-1]}</b>.`,hint:`There is no single factor for ${p[0]} → ${p[p.length-1]}, so go through <b>${p[1]}</b>.`}}
+/* ---- stop 4: squared and cubed ---- */
+const POW=[
+ {p:['m²','cm²'],F:[{n:[1e4,'1 × 10⁴','cm²'],d:[1,'1','m²'],sf:EX}],base:100,ctx:'A whiteboard has an area of',r:[1,6]},
+ {p:['cm²','mm²'],F:[{n:[100,'100','mm²'],d:[1,'1','cm²'],sf:EX}],base:10,ctx:'A scrape on a knee has an area of',r:[.5,20]},
+ {p:['in²','cm²'],F:[{n:[6.4516,'6.4516','cm²'],d:[1,'1','in²'],sf:EX}],base:2.54,ctx:'A phone screen has an area of',r:[8,25]},
+ {p:['ft²','in²'],F:[{n:[144,'144','in²'],d:[1,'1','ft²'],sf:EX}],base:12,ctx:'A poster has an area of',r:[2,12]},
+ {p:['m³','cm³','L'],F:[{n:[1e6,'1 × 10⁶','cm³'],d:[1,'1','m³'],sf:EX},fac('cm³','L')],base:100,ctx:'A hot tub holds',r:[.8,3]},
+ {p:['cm³','mL','L'],F:[fac('cm³','mL'),fac('mL','L')],ctx:'A block of wood has a volume of',r:[50,900]},
+ {p:['cm³','mm³'],F:[{n:[1000,'1000','mm³'],d:[1,'1','cm³'],sf:EX}],base:10,ctx:'A sugar cube has a volume of',r:[.5,4]},
+ {p:['dm³','L','mL'],F:[fac('dm³','L'),fac('L','mL')],ctx:'A box has a volume of',r:[1,60]},
+ {p:['ft³','in³'],F:[{n:[1728,'1728','in³'],d:[1,'1','ft³'],sf:EX}],base:12,ctx:'A cooler holds',r:[.5,3]}];
+function specPow(){const P0=pick(POW),i=P0.F.findIndex(x=>x.n[0]===P0.base**2||x.n[0]===P0.base**3);const w=P0.p[P0.p.length-1];
+ const sl=P0.base&&i>=0?[{code:'pow',mult:P0.F.reduce((m,x,j)=>m*(j===i?P0.base:fv(x)),1)}]:[];
+ return{topic:'cpow',s:sRand(),su:P0.p[0],range:P0.r,F:P0.F,want:{nu:w},wantLabel:w,path:P0.p,slips:sl,prompt:v=>`${P0.ctx} ${v}. How many <b>${w}</b> is that?`,hint:P0.base?`Raise the whole factor to the power: (${P0.base===2.54?'2.54 cm / 1 in':P0.base===12?'12 in / 1 ft':P0.base===100?'100 cm / 1 m':'10 mm / 1 cm'})${P0.p[0].includes('³')?'³':'²'}. The number gets the power too.`:'1 mL = 1 cm³ exactly.'}}
+/* ---- stop 5: density as a conversion factor ---- */
+const SUBS=[['water','1.00'],['ethanol','0.789'],['methanol','0.792'],['olive oil','0.918'],['mercury','13.6'],['gold','19.3'],['aluminum','2.70'],['blood','1.06'],['acetone','0.784'],['glycerol','1.26'],['seawater','1.03'],['copper','8.96']];
+const dfac=(s,toMass)=>{const d=cnum(s[1]),g=[d,s[1],'g '+s[0]],m=[1,'1','mL '+s[0]];return toMass?{n:g,d:m,sf:CP.sfCount(s[1])}:{n:m,d:g,sf:CP.sfCount(s[1])}};
+function specDens(){const s=pick(SUBS),k=rnd(0,3),nm=s[0],dTxt=`${nm[0].toUpperCase()+nm.slice(1)} has a density of <b>${s[1]} g/mL</b>.`;
+ const K=[
+  {r:[5,500],su:'mL '+nm,F:[dfac(s,1)],w:'g '+nm,p:['mL','g'],q:v=>`${dTxt} What is the mass of ${v}?`},
+  {r:[5,900],su:'g '+nm,F:[dfac(s,0)],w:'mL '+nm,p:['g','mL'],q:v=>`${dTxt} What volume does ${v} take up?`},
+  {r:[.2,5],su:'L '+nm,F:[fac('L','mL',nm),dfac(s,1),fac('g','kg',nm)],w:'kg '+nm,p:['L','mL','g','kg'],q:v=>`${dTxt} What is the mass, in kg, of ${v}?`},
+  {r:[.1,20],su:'kg '+nm,F:[fac('kg','g',nm),dfac(s,0),fac('mL','L',nm)],w:'L '+nm,p:['kg','g','mL','L'],q:v=>`${dTxt} What volume, in L, does ${v} take up?`}][k];
+ const other=pick(SUBS.filter(x=>x!==s));const off=dfac(other,1);
+ return{topic:'cdens',s:sRand(),su:K.su,range:K.r,F:K.F,want:{nu:K.w},wantLabel:K.w,path:K.p,off,prompt:K.q,hint:`The density is a conversion factor: <b>${s[1]} g ${nm} = 1 mL ${nm}</b>. It is measured, so its ${CP.sfCount(s[1])} sig figs count.`}}
+/* ---- stop 6: rates (a unit on top and a unit on the bottom) ---- */
+const RATES=[
+ {su:'mi',sd:'h',r:[15,80],F:()=>[fac('mi','km')],w:{nu:'km',du:'h'},wl:'km/h',p:['mi/h','km/h'],q:v=>`A car drives at ${v}. What is that in <b>km/h</b>?`},
+ {su:'km',sd:'h',r:[10,40],F:()=>[fac('km','m'),fac('min','h'),fac('s','min')],w:{nu:'m',du:'s'},wl:'m/s',p:['km/h','m/h','m/min','m/s'],q:v=>`A cyclist rides at ${v}. What is that in <b>m/s</b>?`},
+ {su:'mL',sd:'min',r:[50,900],F:()=>[fac('mL','L'),fac('h','min')],w:{nu:'L',du:'h'},wl:'L/h',p:['mL/min','L/min','L/h'],q:v=>`A pump moves water at ${v}. What is that in <b>L/h</b>?`},
+ {su:'mi',sd:'gal',r:[18,55],F:()=>[fac('mi','km'),fac('L','gal')],w:{nu:'km',du:'L'},wl:'km/L',p:['mi/gal','km/gal','km/L'],q:v=>`A car gets ${v}. What is that in <b>km/L</b>?`},
+ {su:'g',sd:'L',r:[.5,90],F:()=>[fac('g','mg'),fac('mL','L')],w:{nu:'mg',du:'mL'},wl:'mg/mL',p:['g/L','mg/L','mg/mL'],q:v=>`A salt solution has ${v}. What is that in <b>mg/mL</b>?`},
+ {su:'mL',sd:'s',r:[.05,2.5],F:()=>[fac('mL','L'),fac('min','s'),fac('h','min'),fac('day','h')],w:{nu:'L',du:'day'},wl:'L/day',p:['mL/s','L/s','L/min','L/h','L/day'],q:v=>`A leaky faucet drips ${v}. How many <b>liters per day</b> is that?`},
+ {su:'ft',sd:'s',r:[2,30],F:()=>[fac('ft','in'),fac('in','cm'),fac('cm','m')],w:{nu:'m',du:'s'},wl:'m/s',p:['ft/s','in/s','cm/s','m/s'],q:v=>`A ball rolls at ${v}. What is that in <b>m/s</b>?`}];
+function specRate(){const R=pick(RATES);return{topic:'crate',s:sRand(),su:R.su,range:R.r,sd:R.sd,F:R.F(),want:R.w,wantLabel:R.wl,path:R.p,prompt:R.q,hint:'Convert the top unit and the bottom unit one at a time. A unit on the <b>bottom</b> of the start cancels with a factor that has it on <b>top</b>.'}}
+/* ---- which way up? (one choice) ---- */
+function whichQ(src){const sp=(src||pick([specMet,specUS]))(),x=sp.F[0],g=givenFor(fv(x),sp.s,sp.range);if(!g)return null;const good=ftxt(x),flip=`${flab(x.d)} / ${flab(x.n)}`,swapN=`${x.d[1]} ${x.n[2]} / ${x.n[1]} ${x.d[2]}`,swapF=`${x.n[1]} ${x.d[2]} / ${x.d[1]} ${x.n[2]}`;
+ const opts=[{t:good,ok:true},{t:flip,w:`Upside down: ${sp.su} would be on top twice and would not cancel.`},{t:swapN,w:`The numbers go with the wrong units. The equality is ${x.n[0]===1?`1 ${x.n[2]} = ${x.d[1]} ${x.d[2]}`:`${x.n[1]} ${x.n[2]} = 1 ${x.d[2]}`}.`},{t:swapF,w:`Upside down, and the numbers go with the wrong units.`}];
+ if(new Set(opts.map(o=>o.t)).size<4)return null;
+ return{type:'mc',topic:'cwhich',chem:true,item:'conv-cwhich',video:'cmet',prompt:`You want to convert <b>${g.t} ${sp.su}</b> to <b>${sp.wantLabel}</b>. Which conversion factor do you multiply by?`,options:shuf(opts),
+  hints:['The unit you have, <b>'+sp.su+'</b>, has to cancel, so it goes on the <b>bottom</b>.','Then check that the numbers match the equality: '+good.replace(' / ',' = ')+'.'],why:`<b>${good}</b>: ${sp.su} is on the bottom, so it cancels and leaves ${sp.wantLabel}.`}}
+/* ---- exact or measured? how many sig figs ---- */
+function exactQ(){const sp=pick([specUS,specMet,specDens])();if(sp.F.length!==1)return null;const x=sp.F.find(x=>x.sf!==EX)||sp.F[0],g=givenFor(sp.F.reduce((m,y)=>m*fv(y),1),sp.s,sp.range);if(!g)return null;const k=sfOf(sp.s,sp.F);
+ const fs=sp.F.filter(y=>y.sf!==EX),cands=[...new Set([k,sp.s,...fs.map(y=>y.sf),k+1,k-1,k+2].filter(n=>n>=1&&n<=6))].slice(0,4);if(cands.length<4)return null;
+ const why=`The answer keeps the fewest sig figs among the <b>measured</b> numbers: ${g.t} ${sp.su} has ${sp.s}${fs.length?`, and ${fs.map(y=>`${ftxt(y)} has ${y.sf}`).join(', ')}`:''}.${sp.F.some(y=>y.sf===EX)?` ${sp.F.filter(y=>y.sf===EX).map(ftxt).join(' and ')} is exact (a definition), so it never limits.`:''}`;
+ return{type:'mc',topic:'cexact',chem:true,item:'conv-cexact',video:'cus',prompt:`Convert <b>${g.t} ${sp.su}</b> to <b>${sp.wantLabel}</b> using ${sp.F.map(y=>`<b>${ftxt(y)}</b>`).join(' and ')}. How many significant figures should the answer have?`,
+  options:shuf(cands).map(n=>n===k?{t:String(n),ok:true}:{t:String(n),w:n>k?`Too many. ${why}`:`Too few. ${why}`}),hints:['Exact numbers (metric prefixes, definitions like 1 in = 2.54 cm, counted numbers) never limit sig figs.','Measured numbers (the given, and factors like 453.59 g = 1 lb or a density) do. Keep the fewest.'],why}}
+/* ---- the squared/cubed trap (one choice) ---- */
+function powTrapQ(){const T=pick([['m','cm','100','³','1 × 10⁶'],['m','cm','100','²','1 × 10⁴'],['cm','mm','10','³','1000'],['ft','in','12','²','144'],['ft','in','12','³','1728'],['dm','cm','10','³','1000']]),[a,b,n,pw,ok]=T,flat=n,sq=pw==='³'?(T[0]==='m'?'1 × 10⁴':String(cnum(n)**2)):(T[0]==='m'?'1 × 10⁶':String(cnum(n)**3)),x3=String(cnum(n)*3);
+ const opts=[{t:ok,ok:true},{t:flat,w:`That is the factor for a plain length. ${pw==='³'?'Cube':'Square'} the number too: (${n})${pw}.`},{t:sq,w:`That is (${n})${pw==='³'?'²':'³'}. A ${pw==='³'?'volume':'area'} unit uses the ${pw==='³'?'third':'second'} power.`},{t:x3===ok||x3===sq||x3===flat?String(cnum(n)*2):x3,w:`Powers multiply the number by itself, not by the power. (${n})${pw} means ${pw==='³'?`${n} × ${n} × ${n}`:`${n} × ${n}`}.`}];
+ if(new Set(opts.map(o=>o.t)).size<4)return null;
+ return{type:'mc',topic:'cpow',chem:true,item:'conv-cpowtrap',video:'cpow',prompt:`1 ${a} = ${n} ${b}. So 1 ${a}${pw} = how many ${b}${pw}?`,options:shuf(opts),hints:[`Picture a ${pw==='³'?'cube':'square'} 1 ${a} on each side, and measure each side in ${b}.`,`(${n} ${b})${pw}: the number gets the power too.`],why:`(${n} ${b})${pw} = ${ok} ${b}${pw}, so 1 ${a}${pw} = <b>${ok} ${b}${pw}</b>.`}}
+const CSPEC={cmet:specMet,cus:specUS,cmulti:specMulti,cpow:specPow,cdens:specDens,crate:specRate};
+const cNum=t=>()=>draw(()=>convNum(CSPEC[t]())),cSet=t=>()=>draw(()=>convSet(CSPEC[t]())),cMix=t=>()=>Math.random()<.5?cNum(t)():cSet(t)();
+const cWhich=src=>()=>draw(()=>whichQ(src)),cExact=()=>draw(exactQ),cTrap=()=>draw(powTrapQ);
+/* Conversion Trail: six stops, easy to hard. Each runs five questions with hints on; the first screen shows a worked example. */
+const STOPS=[
+ {id:'s1',title:'One step: metric',sub:'g ↔ mg, L ↔ mL, m ↔ cm',topic:'cmet',intro:'Every metric prefix is an <b>exact</b> factor. Write it with the unit you have on the <b>bottom</b>.',items:[cSet('cmet'),cSet('cmet'),cWhich(specMet),cNum('cmet'),cNum('cmet')]},
+ {id:'s2',title:'US ↔ metric',sub:'in, lb, qt, gal, mi',topic:'cus',intro:'Use the yellow sheet. Some factors are exact (1 in = 2.54 cm); others are measured (1 lb = 453.59 g) and count for sig figs.',items:[cSet('cus'),cWhich(specUS),cNum('cus'),cExact,cNum('cus')]},
+ {id:'s3',title:'Two or more steps',sub:'mg → g → kg, ft → in → cm',topic:'cmulti',intro:'No single factor? Go through a unit you know. Line up the factors so each unit cancels in turn.',items:[cSet('cmulti'),cSet('cmulti'),cNum('cmulti'),cNum('cmulti'),cNum('cmulti')]},
+ {id:'s4',title:'Squared and cubed',sub:'cm², m³, mL = cm³',topic:'cpow',intro:'Raise the <b>whole</b> factor to the power, the number too: 1 m³ = (100 cm)³ = 1 × 10⁶ cm³. And 1 mL = 1 cm³.',items:[cTrap,cSet('cpow'),cNum('cpow'),cSet('cpow'),cNum('cpow')]},
+ {id:'s5',title:'Density as a factor',sub:'mL ↔ g with g/mL',topic:'cdens',intro:'A density like 0.789 g/mL is a conversion factor: 0.789 g ethanol = 1 mL ethanol. It is measured, so it counts for sig figs.',items:[cSet('cdens'),cNum('cdens'),cSet('cdens'),cNum('cdens'),cExact]},
+ {id:'s6',title:'Rates: two units',sub:'mi/h → km/h, km/h → m/s',topic:'crate',intro:'A rate has a unit on top and a unit on the bottom. Convert them one at a time.',items:[cSet('crate'),cSet('crate'),cNum('crate'),cNum('crate'),cNum('crate')]}];
+Object.assign(SLIPS,{pow10:['Off by a power of ten','The digits are right but the size is off by a power of ten: a factor is upside down or has the wrong number with a unit.'],dir:['Went the wrong direction','The answer moved the wrong way. Estimate first: a smaller unit means a bigger number.'],pow:['Did not square or cube the number','When the unit is squared or cubed, the <b>number</b> in the factor gets the power too: (100 cm)³ = 1 × 10⁶ cm³, not 100 cm³.']});
+Object.assign(TOPICS,{cmet:['One-step metric','cbuild'],cus:['US ↔ metric','cbuild'],cmulti:['Multistep conversions','cbuild'],cpow:['Squared and cubed units','cbuild'],cdens:['Density as a factor','cbuild'],crate:['Rates (two units)','cbuild'],cwhich:['Which way up?','csolve'],cexact:['Exact vs. measured sig figs','csolve']});
+Object.assign(MODE_GEN,{
+ cbuild:()=>mix([[cSet('cmet'),2],[cSet('cus'),2],[cSet('cmulti'),3],[cSet('cpow'),2],[cSet('cdens'),2],[cSet('crate'),2]]),
+ csolve:()=>mix([[cNum('cmet'),2],[cNum('cus'),2],[cNum('cmulti'),3],[cNum('cpow'),2],[cNum('cdens'),2],[cNum('crate'),2],[cWhich(),1],[cExact,1],[cTrap,1]])});
+Object.assign(TOPIC_GEN,{cmet:cMix('cmet'),cus:cMix('cus'),cmulti:cMix('cmulti'),cpow:cMix('cpow'),cdens:cMix('cdens'),crate:cMix('crate'),cwhich:cWhich(),cexact:cExact});
+const CONV_TOPICS=['cmet','cus','cmulti','cpow','cdens','crate','cwhich','cexact'];
+const CQUIZ_PLAN=[cNum('cmet'),cWhich(),cNum('cus'),cExact,cSet('cmulti'),cNum('cmulti'),cNum('cpow'),cNum('cdens'),cSet('crate'),cNum('crate')];

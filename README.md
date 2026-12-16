@@ -1,8 +1,17 @@
-# Dose Right!
+# Convert It! (was Dose Right!)
 
-Dosage calculation practice for CHEM 3A, built on textbook Sections 1.4.4, 1.4.5, 11.3 and 11.4.
+Unit conversion and dosage practice for CHEM 3A and CHEM 1A, built on textbook Sections 1.4 (conversions, density), 11.3 and 11.4.
 
-Current version: 1.11
+Current version: 2.0
+
+- v2.0 (2026-12-16): Renamed Convert It! and added a 🧪 Unit Conversions topic next to 💊 Dosage Math (a two-button switch above the modes). Students asked in the Fall 2026 survey for the "drag the units" conversion game back.
+  - Learn: 🥾 Conversion Trail, 6 stops (metric, US ↔ metric, two or more steps, squared and cubed, density as a factor, rates). Each stop opens with a worked example, then 5 questions with hints.
+  - Practice: Build the Setup (tap factors; one distractor tile) and Solve It (typed answers, sig figs only, no charting form).
+  - Test yourself: Conversion Check, 10 questions, one try each, then Fix My Mistakes.
+  - Factors: metric and 2.54 cm/in, 12 in/ft, 16 oz/lb, 4 qt/gal, 5280 ft/mi are exact. 453.59 g/lb, 2.205 lb/kg, 0.946 L/qt, 3.785 L/gal, 1.6093 km/mi and 39.37 in/m are measured and count for sig figs.
+  - Clearer wrong-answer feedback (all typed conversion answers): "off by a factor of 10/100/1000" and "went the wrong direction" messages. A redraw rule keeps answers and givens free of unclear trailing zeros (no "26600 m" at 3 sig figs).
+  - Deep links: `?track=conv` or `?mode=trail|cbuild|csolve|cquiz`. Old `?mode=` links (setup, syringe, …) still open Dosage Math. New visitors start on the Conversion Trail.
+  - `tools/check.js` now also recomputes every conversion chain, checks the textbook examples (15 cm = 5.906 in, etc.), sig-fig rules and power-of-ten feedback.
 
 - v1.11 (2026-12-15): Desktop layout (1100 px and wider). The Learn / Practice / Test yourself groups sit side by side in one row, so the whole question and Check show on the first screen (the card starts at about 460 px instead of 724). The change is in `tools/page-src.html` (rebuilt with `node tools/build.js`). Phones and tablets are unchanged.
 
