@@ -2,7 +2,9 @@
 
 Unit conversion and dosage practice for CHEM 3A and CHEM 1A, built on textbook Sections 1.4 (conversions, density), 11.3 and 11.4.
 
-Current version: 2.0.2
+Current version: 2.1.0
+
+- v2.1 (2026-12-23): Prefix Power-Up (ItsDrDan/metric) is now a Learn tile under 🧪 Unit Conversions (`?mode=prefix`), so the Study Hub shows one conversions game. Its code is not copied: `games/brand/gameframe.v1.js` shows the live game with `?embed=1`. It still has its own link, saved progress and class-report rows. Fix prefix questions in the metric repo.
 
 - v2.0.2 (2026-12-18, Fable review fixes): Case steps that build on a rounded answer now also accept the answer worked from that rounded value. Burn case: 4 × kg × %TBSA with the rounded kg (88.0 kg gives 12,320 mL; the key from the unrounded 87.98 kg is 12,317), then half and mL/h from those. Victor case: percent increase from the rounded new rate (133 mL/h gives 6.40%; 133.33 gives 6.67%). Infusion case: pump rate from the rounded mcg/min and mcg/mL. The worked lines show the unrounded value they use, plus a note when the rounded route gives a different accepted number.
 
